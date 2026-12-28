@@ -35,8 +35,8 @@ export function CharacterSidebar({
   return (
     <aside className="sidebar">
       <div className="brand-row">
-        <img src="/icon.png" alt="Titan Quest" className="brand-icon" />
-        <h1 className="brand-title">Titan Quest</h1>
+        <img src="/icon.png" alt="Titan Quest Toolkit" className="brand-icon" />
+        <h1 className="brand-title">Titan Quest Toolkit</h1>
       </div>
 
       <div className="sidebar-section">
@@ -48,29 +48,21 @@ export function CharacterSidebar({
           }}
         >
           <div className="sidebar-label">Game Installation</div>
-          {env && (
+          {env && env.install_status !== "full" && (
             <span
               className="badge"
               style={{
                 background:
-                  env.install_status === "full"
-                    ? "rgba(84,146,68,0.22)"
-                    : env.install_status === "partial"
-                      ? "rgba(214,169,78,0.2)"
-                      : "rgba(186,56,36,0.24)",
+                  env.install_status === "partial"
+                    ? "rgba(214,169,78,0.2)"
+                    : "rgba(186,56,36,0.24)",
                 borderColor:
-                  env.install_status === "full"
-                    ? "var(--olive)"
-                    : env.install_status === "partial"
-                      ? "var(--gold)"
-                      : "var(--terracotta)",
+                  env.install_status === "partial"
+                    ? "var(--gold)"
+                    : "var(--terracotta)",
               }}
             >
-              {env.install_status === "full"
-                ? "Full"
-                : env.install_status === "partial"
-                  ? "Partial"
-                  : "Not Found"}
+              {env.install_status === "partial" ? "Partial" : "Not Found"}
             </span>
           )}
         </div>

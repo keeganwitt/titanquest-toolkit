@@ -7,7 +7,7 @@ use crate::archive::{ArzArchive, AssetResolver, LocalizationTable, normalize_db_
 use crate::discovery::cache_dir;
 use crate::error::TqResult;
 
-pub const GAME_DB_CACHE_VERSION: u32 = 1;
+pub const GAME_DB_CACHE_VERSION: u32 = 3;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SkillDef {

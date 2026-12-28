@@ -9,15 +9,17 @@ use base64::engine::general_purpose::STANDARD as BASE64;
 use serde::{Deserialize, Serialize};
 use tauri::State;
 use tq_core::backup::{BackupEntry, BackupManager};
-use tq_core::calc::{BuildPlanInput, BuildPlanResult, evaluate_build};
+use tq_core::calc::{BuildPlanInput, BuildPlanResult, evaluate_build, level_xp_progress};
 use tq_core::discovery::{EnvironmentInfo, detect_environment, discover_character_dirs};
 use tq_core::gamedata::GameDatabase;
 use tq_core::inventory::{
     SharedCaravanSummary, TransferResult, delete_inventory_item, load_shared_caravan,
     transfer_item_to_caravan,
 };
-use tq_core::mesh::{CharacterMeshScene, load_character_mesh_scene};
-use tq_core::reference::ReferenceDatabase;
+use tq_core::mesh::{
+    CharacterMeshScene, RecordVisualPreview, load_character_mesh_scene, load_record_visual_preview,
+};
+use tq_core::reference::{ReferenceDatabase, load_item_icons};
 use tq_core::respec::{
     CharacterEdits, RenameResult, RespecRequest, apply_character_edits, apply_respec,
     rename_character,
@@ -80,6 +82,9 @@ struct CharacterListItem {
 struct CharacterDetail {
     summary: CharacterListItem,
     experience: u32,
+    level_progress: f32,
+    xp_current_level: u64,
+    xp_next_level: u64,
     kills: u32,
     deaths: u32,
     greatest_damage: u32,
@@ -256,6 +261,8 @@ async fn load_character(
                     BackupManager::hash_file(&save.player_chr_path).map_err(|e| e.to_string())?;
                 file_hashes.insert(save.player_chr_path.to_string_lossy().into_owned(), hash);
                 let class_title = resolve_character_class_title(&save, game_db.as_deref());
+                let (level_progress, xp_current_level, xp_next_level) =
+                    level_xp_progress(save.level, save.experience);
 
                 Ok(CharacterDetail {
                     summary: CharacterListItem {
@@ -271,6 +278,9 @@ async fn load_character(
                         load_error: None,
                     },
                     experience: save.experience,
+                    level_progress,
+                    xp_current_level,
+                    xp_next_level,
                     kills: save.kills,
                     deaths: save.deaths,
                     greatest_damage: save.greatest_damage,
@@ -307,6 +317,9 @@ async fn load_character(
                     load_error: Some(e.to_string()),
                 },
                 experience: 0,
+                level_progress: 0.0,
+                xp_current_level: 0,
+                xp_next_level: 621,
                 kills: 0,
                 deaths: 0,
                 greatest_damage: 0,
@@ -685,6 +698,36 @@ async fn cmd_export_soundtrack_track(
 }
 
 #[tauri::command]
+async fn cmd_load_record_preview(
+    state: State<'_, AppState>,
+    record_path: String,
+) -> Result<RecordVisualPreview, String> {
+    let env = state.current_env();
+    let install_dir = env
+        .install_dir
+        .ok_or_else(|| "Titan Quest installation not found".to_owned())?;
+    tauri::async_runtime::spawn_blocking(move || {
+        load_record_visual_preview(&install_dir, &record_path).map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn cmd_load_item_icons(
+    state: State<'_, AppState>,
+    record_paths: Vec<String>,
+) -> Result<HashMap<String, String>, String> {
+    let env = state.current_env();
+    let Some(install_dir) = env.install_dir else {
+        return Ok(HashMap::new());
+    };
+    tauri::async_runtime::spawn_blocking(move || load_item_icons(&install_dir, &record_paths))
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
 async fn cmd_evaluate_build(
     state: State<'_, AppState>,
     input: BuildPlanInput,
@@ -720,6 +763,8 @@ fn main() {
             cmd_list_act_maps,
             cmd_load_act_map_image,
             cmd_load_character_mesh,
+            cmd_load_record_preview,
+            cmd_load_item_icons,
             cmd_list_soundtrack,
             cmd_load_soundtrack_audio,
             cmd_export_soundtrack_track,

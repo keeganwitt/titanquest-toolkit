@@ -112,6 +112,8 @@ pub struct CharacterSave {
 pub struct StashFile {
     pub path: PathBuf,
     pub label: String,
+    pub stash_version: u32,
+    pub f_name: String,
     pub sack_width: u32,
     pub sack_height: u32,
     pub items: Vec<TqItem>,
@@ -626,7 +628,14 @@ impl StashFile {
         if bytes.is_empty() {
             return Err(TqError::InvalidSave(format!("{label} file is empty")));
         }
-        let tokens = parse_tq_stream(&bytes)?;
+        // Titan Quest .dxb/.dxg stashes start with a 4-byte reflected CRC32 (init=0, no final xor)
+        // immediately before the `begin_block` token stream.
+        let body = if bytes.len() >= 19 && &bytes[4..19] == b"\x0b\x00\x00\x00begin_block" {
+            &bytes[4..]
+        } else {
+            &bytes[..]
+        };
+        let tokens = parse_tq_stream(body)?;
         let recognized = tokens
             .iter()
             .filter(|t| !matches!(t, TqToken::RawBytes(_, _)))
@@ -636,14 +645,17 @@ impl StashFile {
                 "{label} does not contain valid Titan Quest stash blocks"
             )));
         }
-        let mut sack_width = 8u32;
-        let mut sack_height = 15u32;
+        let mut stash_version = 5u32;
+        let mut f_name = path.to_string_lossy().into_owned();
+        let mut sack_width = 16u32;
+        let mut sack_height = 5u32;
         let mut items = Vec::new();
         let mut cur_item: Option<TqItem> = None;
 
         for tok in &tokens {
             match tok {
                 TqToken::U32(k, v) => match k.as_str() {
+                    "stashVersion" => stash_version = *v,
                     "sackWidth" => sack_width = *v,
                     "sackHeight" => sack_height = *v,
                     "seed" => {
@@ -674,6 +686,7 @@ impl StashFile {
                     _ => {}
                 },
                 TqToken::AnsiStr(k, v) => match k.as_str() {
+                    "fName" => f_name = v.clone(),
                     "baseName" => {
                         if let Some(it) = cur_item.take() {
                             if !it.base_name.is_empty() {
@@ -728,6 +741,8 @@ impl StashFile {
         Ok(Self {
             path: path.to_path_buf(),
             label: label.to_owned(),
+            stash_version,
+            f_name,
             sack_width,
             sack_height,
             items,
@@ -738,8 +753,8 @@ impl StashFile {
     pub fn to_bytes(&self) -> Vec<u8> {
         let mut tokens = vec![
             TqToken::BeginBlock(BLOCK_BEGIN_MARKER),
-            TqToken::U32("stashVersion".into(), 4),
-            TqToken::AnsiStr("fName".into(), self.label.clone()),
+            TqToken::U32("stashVersion".into(), self.stash_version),
+            TqToken::AnsiStr("fName".into(), self.f_name.clone()),
             TqToken::U32("sackWidth".into(), self.sack_width),
             TqToken::U32("sackHeight".into(), self.sack_height),
             TqToken::U32("numItems".into(), self.items.len() as u32),
@@ -762,8 +777,28 @@ impl StashFile {
             tokens.push(TqToken::F32("yOffset".into(), it.point_y as f32));
         }
         tokens.push(TqToken::EndBlock(BLOCK_END_MARKER));
-        serialize_tq_stream(&tokens)
+        let body = serialize_tq_stream(&tokens);
+        let crc = tq_stash_crc32(&body);
+        let mut out = Vec::with_capacity(4 + body.len());
+        out.extend_from_slice(&crc.to_le_bytes());
+        out.extend_from_slice(&body);
+        out
     }
+}
+
+pub fn tq_stash_crc32(data: &[u8]) -> u32 {
+    let mut crc = 0u32;
+    for &byte in data {
+        crc ^= u32::from(byte);
+        for _ in 0..8 {
+            if (crc & 1) != 0 {
+                crc = (crc >> 1) ^ 0xEDB8_8320;
+            } else {
+                crc >>= 1;
+            }
+        }
+    }
+    crc
 }
 
 fn push_item(save: &mut CharacterSave, item: TqItem, in_equipment: bool, sack_idx: usize) {

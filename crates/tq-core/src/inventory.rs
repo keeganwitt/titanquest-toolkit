@@ -140,8 +140,10 @@ pub fn transfer_item_to_caravan(
         StashFile {
             path: transfer_path.clone(),
             label: "Transfer Area".into(),
-            sack_width: 8,
-            sack_height: 15,
+            stash_version: 5,
+            f_name: transfer_path.to_string_lossy().into_owned(),
+            sack_width: 16,
+            sack_height: 5,
             items: Vec::new(),
             raw_tokens: Vec::new(),
         }

@@ -55,6 +55,31 @@ pub struct BuildPlanResult {
     pub resistances: ResistanceSummary,
 }
 
+pub const MAX_PLAYER_LEVEL: u32 = 85;
+
+/// Cumulative XP required to reach `level` from `records/creature/pc/playerlevels.dbr`.
+pub fn xp_for_level(level: u32) -> u64 {
+    if level <= 1 {
+        return 0;
+    }
+    let pl = f64::from(level - 1);
+    let val = (1.2_f64.powf(pl) * (1.0 + pl / 0.8)) + (65.0 * (pl + 1.0).powf(3.25));
+    val.round().max(0.0) as u64
+}
+
+pub fn level_xp_progress(level: u32, experience: u32) -> (f32, u64, u64) {
+    if level >= MAX_PLAYER_LEVEL {
+        let cap = xp_for_level(MAX_PLAYER_LEVEL);
+        return (1.0, cap, cap);
+    }
+    let cur_floor = xp_for_level(level);
+    let next_floor = xp_for_level(level + 1);
+    let span = next_floor.saturating_sub(cur_floor).max(1);
+    let earned = u64::from(experience).saturating_sub(cur_floor);
+    let frac = (earned as f64 / span as f64).clamp(0.0, 1.0) as f32;
+    (frac, cur_floor, next_floor)
+}
+
 pub fn evaluate_build(input: &BuildPlanInput, game_db: Option<&GameDatabase>) -> BuildPlanResult {
     let lvl = input.level.clamp(1, 85);
     let mut chosen = Vec::new();

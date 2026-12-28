@@ -61,6 +61,9 @@ export interface TqItem {
 export interface CharacterDetail {
   summary: CharacterListItem;
   experience: number;
+  level_progress: number;
+  xp_current_level: number;
+  xp_next_level: number;
   kills: number;
   deaths: number;
   greatest_damage: number;
@@ -241,6 +244,13 @@ export interface MeshPart {
 export interface CharacterMeshScene {
   is_female: boolean;
   parts: MeshPart[];
+}
+
+export interface RecordVisualPreview {
+  record_path: string;
+  mesh: MeshPart | null;
+  icon_data_url: string | null;
+  note: string | null;
 }
 
 export interface MeshExtraRequest {

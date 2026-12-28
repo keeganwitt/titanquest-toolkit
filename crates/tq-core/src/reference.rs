@@ -1,13 +1,14 @@
+use std::collections::HashMap;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
-use crate::archive::{ArzArchive, LocalizationTable, normalize_db_path};
+use crate::archive::{ArzArchive, AssetResolver, LocalizationTable, normalize_db_path};
 use crate::discovery::cache_dir;
 use crate::error::TqResult;
 use crate::gamedata::{ClassCombo, GameDatabase, MasteryDef, prettify_record_name};
 
-pub const REFERENCE_CACHE_VERSION: u32 = 1;
+pub const REFERENCE_CACHE_VERSION: u32 = 3;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ItemEntry {
@@ -153,7 +154,8 @@ impl ReferenceDatabase {
                     let mesh_path = rec.get_str("mesh").map(ToOwned::to_owned);
                     let texture_path = rec
                         .get_str("baseTexture")
-                        .or_else(|| rec.get_str("bitmap"))
+                        .or_else(|| rec.get_str("armorMaleTexture"))
+                        .or_else(|| rec.get_str("armorFemaleTexture"))
                         .map(ToOwned::to_owned);
 
                     let mut stats = Vec::new();
@@ -276,6 +278,39 @@ impl ReferenceDatabase {
             warnings,
         })
     }
+}
+
+pub fn load_item_icons(
+    install_dir: &Path,
+    record_paths: &[String],
+) -> HashMap<String, String> {
+    let mut out = HashMap::new();
+    let arz_path = install_dir.join("Database").join("database.arz");
+    let Ok(arz) = ArzArchive::open(&arz_path) else {
+        return out;
+    };
+    let resolver =
+        AssetResolver::from_install(install_dir, &["Items.arc", "Item.arc", "InGameUI.arc"]);
+
+    for raw_path in record_paths {
+        let norm = normalize_db_path(raw_path);
+        if norm.is_empty() || out.contains_key(&norm) {
+            continue;
+        }
+        if let Ok(Some(rec)) = arz.get_record(raw_path) {
+            let bmp = rec
+                .get_str("bitmap")
+                .or_else(|| rec.get_str("relicBitmap"))
+                .or_else(|| rec.get_str("shardBitmap"))
+                .or_else(|| rec.get_str("artifactBitmap"));
+            if let Some(tex_path) = bmp {
+                if let Some(url) = resolver.read_tex_as_png_data_url(tex_path) {
+                    out.insert(norm, url);
+                }
+            }
+        }
+    }
+    out
 }
 
 fn is_item_path(norm: &str) -> bool {

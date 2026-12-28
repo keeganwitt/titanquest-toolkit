@@ -15,7 +15,7 @@ use tq_core::respec::{
     CharacterEdits, RespecRequest, RespecSkillUpdate, apply_character_edits, apply_respec,
     rename_character,
 };
-use tq_core::save::CharacterSave;
+use tq_core::save::{CharacterSave, StashFile};
 use tq_core::soundtrack::{list_soundtrack_tracks, load_soundtrack_audio};
 use tq_core::worldmap::{list_act_maps, load_act_map_image};
 
@@ -304,5 +304,26 @@ fn real_local_character_save_parses_100_percent_and_roundtrips_bit_exact() {
             save.equipment.len(),
             original_bytes.len()
         );
+    }
+
+    for (fname, label) in [("winsys.dxb", "Transfer Area"), ("miscsys.dxb", "Relic Vault")] {
+        let p = save_root.join("Sys").join(fname);
+        if p.is_file() {
+            let original = fs::read(&p).unwrap();
+            let stash = StashFile::load(&p, label).unwrap();
+            let reserialized = stash.to_bytes();
+            assert_eq!(
+                original, reserialized,
+                "Stash {fname} did not round-trip bit-for-bit identically"
+            );
+            println!(
+                "Verified real stash '{}' ({}x{}, {} items, {} bytes BIT-EXACT!)",
+                fname,
+                stash.sack_width,
+                stash.sack_height,
+                stash.items.len(),
+                original.len()
+            );
+        }
     }
 }

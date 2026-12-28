@@ -601,6 +601,7 @@ pub fn decode_tex_to_rgba(raw: &[u8]) -> TqResult<(u32, u32, Vec<u8>)> {
         return Err(TqError::AssetDecode("Missing DDS magic inside TEX".into()));
     }
 
+    let is_reversed_mips = &dds_slice[0..4] == b"DDSR";
     let height = read_u32(dds_slice, 12)?;
     let width = read_u32(dds_slice, 16)?;
     let pf_flags = read_u32(dds_slice, 80)?;
@@ -640,18 +641,33 @@ pub fn decode_tex_to_rgba(raw: &[u8]) -> TqResult<(u32, u32, Vec<u8>)> {
         if pixels.len() < needed {
             return Err(TqError::AssetDecode("Compressed DDS mip data truncated".into()));
         }
-        bcn_decode::decode_rgba8(fmt, &pixels[..needed], width as usize, height as usize, &mut rgba)
+        // DDSR stores mipmaps smallest-to-largest, so mip 0 is at the end of the buffer.
+        let top_mip = if is_reversed_mips {
+            &pixels[pixels.len() - needed..]
+        } else {
+            &pixels[..needed]
+        };
+        bcn_decode::decode_rgba8(fmt, top_mip, width as usize, height as usize, &mut rgba)
             .map_err(|e| TqError::AssetDecode(format!("BCn decode failed: {e:?}")))?;
     } else if rgb_bit_count == 32 {
-        if pixels.len() < pixel_count * 4 {
+        let needed = pixel_count * 4;
+        if pixels.len() < needed {
             return Err(TqError::AssetDecode("32-bit uncompressed DDS truncated".into()));
         }
-        let is_bgra = b_mask == 0x0000_00FF && r_mask == 0x00FF_0000;
+        let top_mip = if is_reversed_mips {
+            &pixels[pixels.len() - needed..]
+        } else {
+            &pixels[..needed]
+        };
+        // Titan Quest 32-bit uncompressed .tex files use BGRA8 even when channel masks are zeroed.
+        let is_bgra = r_mask != 0x0000_00FF;
+        let has_nonzero_alpha = (0..pixel_count).any(|i| top_mip[i * 4 + 3] != 0);
+        let use_alpha = a_mask != 0 || (r_mask == 0 && b_mask == 0 && has_nonzero_alpha);
         for i in 0..pixel_count {
-            let b0 = pixels[i * 4];
-            let b1 = pixels[i * 4 + 1];
-            let b2 = pixels[i * 4 + 2];
-            let b3 = if a_mask != 0 { pixels[i * 4 + 3] } else { 255 };
+            let b0 = top_mip[i * 4];
+            let b1 = top_mip[i * 4 + 1];
+            let b2 = top_mip[i * 4 + 2];
+            let b3 = if use_alpha { top_mip[i * 4 + 3] } else { 255 };
             if is_bgra {
                 rgba[i * 4] = b2;
                 rgba[i * 4 + 1] = b1;
@@ -666,13 +682,19 @@ pub fn decode_tex_to_rgba(raw: &[u8]) -> TqResult<(u32, u32, Vec<u8>)> {
             }
         }
     } else if rgb_bit_count == 24 {
-        if pixels.len() < pixel_count * 3 {
+        let needed = pixel_count * 3;
+        if pixels.len() < needed {
             return Err(TqError::AssetDecode("24-bit uncompressed DDS truncated".into()));
         }
+        let top_mip = if is_reversed_mips {
+            &pixels[pixels.len() - needed..]
+        } else {
+            &pixels[..needed]
+        };
         for i in 0..pixel_count {
-            rgba[i * 4] = pixels[i * 3 + 2];
-            rgba[i * 4 + 1] = pixels[i * 3 + 1];
-            rgba[i * 4 + 2] = pixels[i * 3];
+            rgba[i * 4] = top_mip[i * 3 + 2];
+            rgba[i * 4 + 1] = top_mip[i * 3 + 1];
+            rgba[i * 4 + 2] = top_mip[i * 3];
             rgba[i * 4 + 3] = 255;
         }
     } else {

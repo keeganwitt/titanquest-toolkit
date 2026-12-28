@@ -11,6 +11,7 @@ import type {
   CharacterListItem,
   CharacterMeshScene,
   MeshExtraRequest,
+  RecordVisualPreview,
   ReferenceDatabase,
   RenameResult,
   RespecRequest,
@@ -126,6 +127,12 @@ export const loadCharacterMesh = (
     isFemale,
     extras,
   });
+
+export const loadItemIcons = (recordPaths: string[]) =>
+  invoke<Record<string, string>>("cmd_load_item_icons", { recordPaths });
+
+export const loadRecordPreview = (recordPath: string) =>
+  invoke<RecordVisualPreview>("cmd_load_record_preview", { recordPath });
 
 export const listSoundtrack = () =>
   invoke<SoundtrackTrack[]>("cmd_list_soundtrack");
