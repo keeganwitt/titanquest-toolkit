@@ -76,6 +76,8 @@ pub struct CharacterSave {
     pub id: String,
     pub folder_path: PathBuf,
     pub player_chr_path: PathBuf,
+    pub header_version: u32,
+    pub player_version: u32,
     pub name: String,
     pub class_tag: String,
     pub is_female: bool,
@@ -165,6 +167,8 @@ impl CharacterSave {
             id: id.to_owned(),
             folder_path,
             player_chr_path,
+            header_version: 0,
+            player_version: 0,
             name: id.trim_start_matches('_').to_owned(),
             class_tag: String::new(),
             is_female: false,
@@ -306,6 +310,8 @@ impl CharacterSave {
                     }
                 }
                 TqToken::U32(k, v) => match k.as_str() {
+                    "headerVersion" => save.header_version = *v,
+                    "playerVersion" => save.player_version = *v,
                     "playerLevel" | "currentStats.charLevel" => {
                         if *v > 0 {
                             save.level = *v;

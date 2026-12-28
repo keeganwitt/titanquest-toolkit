@@ -81,6 +81,8 @@ struct CharacterListItem {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 struct CharacterDetail {
     summary: CharacterListItem,
+    header_version: u32,
+    player_version: u32,
     experience: u32,
     level_progress: f32,
     xp_current_level: u64,
@@ -277,6 +279,8 @@ async fn load_character(
                         is_corrupted: false,
                         load_error: None,
                     },
+                    header_version: save.header_version,
+                    player_version: save.player_version,
                     experience: save.experience,
                     level_progress,
                     xp_current_level,
@@ -316,6 +320,8 @@ async fn load_character(
                     is_corrupted: true,
                     load_error: Some(e.to_string()),
                 },
+                header_version: 0,
+                player_version: 0,
                 experience: 0,
                 level_progress: 0.0,
                 xp_current_level: 0,

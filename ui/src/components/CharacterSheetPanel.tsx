@@ -191,6 +191,14 @@ export function CharacterSheetPanel({
           <span>Discovered Portals</span>
           <span>{character.discovered_portals.length}</span>
         </div>
+        <div className="stat-row">
+          <span>Save File Version</span>
+          <span className="badge">
+            {character.header_version > 0 || character.player_version > 0
+              ? `Header v${character.header_version} · Player v${character.player_version}`
+              : "Unknown"}
+          </span>
+        </div>
       </div>
     </div>
   );

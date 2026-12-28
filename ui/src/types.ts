@@ -60,6 +60,8 @@ export interface TqItem {
 
 export interface CharacterDetail {
   summary: CharacterListItem;
+  header_version: number;
+  player_version: number;
   experience: number;
   level_progress: number;
   xp_current_level: number;
