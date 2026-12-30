@@ -31,6 +31,10 @@ All game data (11 masteries, skill trees, icons, 66 class combinations, items, m
   - Blocks all writes when `TQ.exe` is running
   - Enforces SHA-256 drift verification, automatic dated backups, atomic writes with re-parse validation, and one-click restore
 
+## Steam and Proton paths
+
+On Linux, the toolkit can look up Steam game libraries, including native and Flatpak Steam installations, and locate saves in the game's Proton prefix. Linux installer builds and the Proton running-game write guard are tracked separately.
+
 ## Building a Release
 
 On `main`, commit the version in `ui/src-tauri/tauri.conf.json` and push it to `origin/main`. From PowerShell, preview the tag, then run the script when ready.

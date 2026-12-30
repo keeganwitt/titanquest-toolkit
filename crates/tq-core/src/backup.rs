@@ -29,6 +29,10 @@ impl BackupManager {
     }
 
     pub fn default_root() -> PathBuf {
+        #[cfg(target_os = "linux")]
+        if let Some(base) = dirs::data_local_dir() {
+            return base.join("TitanQuestToolkit").join("backups");
+        }
         let base = std::env::var_os("LOCALAPPDATA")
             .map(PathBuf::from)
             .unwrap_or_else(std::env::temp_dir);
