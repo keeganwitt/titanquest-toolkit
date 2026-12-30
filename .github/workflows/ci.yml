@@ -36,3 +36,16 @@ jobs:
         run: cargo +stable build --locked --workspace
       - name: Test Rust workspace
         run: cargo +stable test --locked --workspace
+
+  linux-core:
+    name: Linux core tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Update Rust stable
+        run: rustup update stable --no-self-update
+      - name: Test Rust core
+        run: cargo +stable test --locked -p tq-core

@@ -1,5 +1,9 @@
 use std::path::{Path, PathBuf};
 
+#[cfg(all(test, target_os = "linux"))]
+#[path = "discovery_linux_tests.rs"]
+mod linux_tests;
+
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -113,6 +117,20 @@ pub fn detect_environment(
     }
 }
 
+#[cfg(target_os = "linux")]
+pub fn find_install_dir() -> Option<PathBuf> {
+    linux_install_dir(&crate::steam_linux::SteamPaths::discover())
+}
+
+#[cfg(target_os = "linux")]
+fn linux_install_dir(steam: &crate::steam_linux::SteamPaths) -> Option<PathBuf> {
+    steam
+        .install_dirs("475150", "Titan Quest Anniversary Edition")
+        .into_iter()
+        .find(|path| path.join("Database/database.arz").is_file())
+}
+
+#[cfg(not(target_os = "linux"))]
 pub fn find_install_dir() -> Option<PathBuf> {
     let mut candidates = vec![
         PathBuf::from(r"C:\Program Files (x86)\Steam\steamapps\common\Titan Quest Anniversary Edition"),
@@ -146,6 +164,15 @@ pub fn find_install_dir() -> Option<PathBuf> {
         .find(|p| p.join("Database").join("database.arz").is_file())
 }
 
+#[cfg(target_os = "linux")]
+pub fn default_immortal_throne_save_dir() -> Option<PathBuf> {
+    crate::steam_linux::SteamPaths::discover()
+        .proton_save_dirs("475150", "Documents/My Games/Titan Quest - Immortal Throne/SaveData")
+        .into_iter()
+        .next()
+}
+
+#[cfg(not(target_os = "linux"))]
 pub fn default_immortal_throne_save_dir() -> Option<PathBuf> {
     let profile = std::env::var_os("USERPROFILE")?;
     Some(
@@ -157,6 +184,41 @@ pub fn default_immortal_throne_save_dir() -> Option<PathBuf> {
     )
 }
 
+#[cfg(target_os = "linux")]
+pub fn find_all_save_roots() -> Vec<SaveRootOption> {
+    linux_save_roots(&crate::steam_linux::SteamPaths::discover())
+}
+
+#[cfg(target_os = "linux")]
+fn linux_save_roots(steam: &crate::steam_linux::SteamPaths) -> Vec<SaveRootOption> {
+    let mut roots = Vec::new();
+    for (game, label) in [
+        ("Titan Quest - Immortal Throne", "Proton Documents — Titan Quest AE / Immortal Throne"),
+        ("Titan Quest", "Proton Documents — Titan Quest (Classic)"),
+    ] {
+        for path in steam.proton_save_dirs("475150", &format!("Documents/My Games/{game}/SaveData")) {
+            if !roots.iter().any(|root: &SaveRootOption| root.path == path) {
+                roots.push(SaveRootOption {
+                    label: label.into(),
+                    character_count: count_characters_in_root(&path),
+                    path,
+                });
+            }
+        }
+    }
+    for (account, path) in steam.cloud_save_dirs("475150", "SaveData") {
+        if !roots.iter().any(|root| root.path == path) {
+            roots.push(SaveRootOption {
+                label: format!("Steam Cloud ({account})"),
+                character_count: count_characters_in_root(&path),
+                path,
+            });
+        }
+    }
+    roots
+}
+
+#[cfg(not(target_os = "linux"))]
 pub fn find_all_save_roots() -> Vec<SaveRootOption> {
     let mut roots = Vec::new();
     if let Some(profile) = std::env::var_os("USERPROFILE") {
@@ -252,6 +314,10 @@ pub fn discover_character_dirs(save_root: &Path) -> Vec<PathBuf> {
 }
 
 pub fn cache_dir() -> PathBuf {
+    #[cfg(target_os = "linux")]
+    if let Some(base) = dirs::cache_dir() {
+        return base.join("TitanQuestToolkit").join("cache");
+    }
     let base = std::env::var_os("LOCALAPPDATA")
         .map(PathBuf::from)
         .unwrap_or_else(std::env::temp_dir);

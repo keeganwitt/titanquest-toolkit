@@ -3555,6 +3555,7 @@ dependencies = [
  "base64 0.22.1",
  "bcn-decode",
  "chrono",
+ "dirs",
  "flate2",
  "png 0.17.16",
  "serde",
