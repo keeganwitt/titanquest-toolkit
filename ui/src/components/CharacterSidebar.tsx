@@ -1,4 +1,5 @@
 import type { CharacterListItem, WorkspaceStatus } from "../types";
+import { AppVersionWidget } from "./AppVersionWidget";
 
 export function formatPlayTime(seconds: number): string {
   const hrs = Math.floor(seconds / 3600);
@@ -38,6 +39,7 @@ export function CharacterSidebar({
         <img src="/icon.png" alt="Titan Quest Toolkit" className="brand-icon" />
         <h1 className="brand-title">Titan Quest Toolkit</h1>
       </div>
+      <AppVersionWidget />
 
       <div className="sidebar-section">
         <div

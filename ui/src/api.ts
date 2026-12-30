@@ -13,6 +13,7 @@ import type {
   MeshExtraRequest,
   RecordVisualPreview,
   ReferenceDatabase,
+  ReleaseCheckResult,
   RenameResult,
   RespecRequest,
   SharedCaravanSummary,
@@ -21,6 +22,14 @@ import type {
   TransferResult,
   WorkspaceStatus,
 } from "./types";
+
+export const getAppVersion = () => invoke<string>("get_app_version");
+
+export const checkForUpdates = () =>
+  invoke<ReleaseCheckResult>("check_for_updates");
+
+export const openReleaseUrl = (url: string) =>
+  invoke<void>("open_release_url", { url });
 
 export const getWorkspaceStatus = () =>
   invoke<WorkspaceStatus>("get_workspace_status");

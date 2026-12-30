@@ -1,3 +1,15 @@
+export type UpdateStatus = "update_available" | "up_to_date" | "no_releases";
+
+export interface ReleaseCheckResult {
+  current_version: string;
+  status: UpdateStatus;
+  latest_version: string | null;
+  release_name: string | null;
+  release_url: string | null;
+  published_at: string | null;
+  release_notes: string | null;
+}
+
 export interface SaveRootOption {
   label: string;
   path: string;
