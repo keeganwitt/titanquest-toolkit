@@ -668,3 +668,106 @@ select:focus {
 .viewer-rotate-btn.right {
   right: 10px;
 }
+
+.app-version-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.app-version-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.app-version-tag {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid var(--border-bronze);
+  border-radius: 999px;
+  padding: 2px 8px;
+  letter-spacing: 0.04em;
+}
+
+.app-update-btn {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 5px;
+  color: var(--text-muted);
+  background: transparent;
+  border: 1px solid var(--border-bronze);
+}
+
+.app-update-btn:hover:not(:disabled) {
+  color: var(--gold-bright);
+  border-color: var(--border-gold);
+  background: rgba(214, 169, 78, 0.12);
+}
+
+.app-update-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  color: var(--text-muted);
+  background: rgba(34, 29, 23, 0.85);
+  border: 1px solid var(--border-bronze);
+}
+
+.app-update-status.available {
+  color: var(--gold-bright);
+  background: rgba(214, 169, 78, 0.14);
+  border-color: var(--border-gold);
+}
+
+.app-update-status.error {
+  color: #ffd8cf;
+  background: rgba(186, 56, 36, 0.22);
+  border-color: var(--terracotta);
+}
+
+.app-update-status-text {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+  word-break: break-word;
+}
+
+.app-update-link-btn {
+  font-size: 11px;
+  padding: 1px 7px;
+  border-radius: 4px;
+  background: var(--gold);
+  color: #16120c;
+  border-color: var(--gold-bright);
+  font-weight: 600;
+}
+
+.app-update-link-btn:hover:not(:disabled) {
+  background: var(--gold-bright);
+}
+
+.app-update-dismiss {
+  flex-shrink: 0;
+  padding: 0 5px;
+  font-size: 13px;
+  line-height: 1.2;
+  background: transparent;
+  border: none;
+  color: inherit;
+  opacity: 0.7;
+}
+
+.app-update-dismiss:hover:not(:disabled) {
+  opacity: 1;
+  background: transparent;
+}
