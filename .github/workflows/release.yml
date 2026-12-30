@@ -1,0 +1,59 @@
+name: Release build
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/release.yml'
+      - 'scripts/release.ps1'
+      - 'ui/src-tauri/tauri*.conf.json'
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  windows-installers:
+    name: Windows installers
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Verify tag matches the app version
+        if: github.ref_type == 'tag'
+        run: |
+          $config = Get-Content -Raw ui/src-tauri/tauri.conf.json | ConvertFrom-Json
+          if ($env:GITHUB_REF_NAME -cne "v$($config.version)") {
+            throw "Tag $env:GITHUB_REF_NAME does not match app version $($config.version)."
+          }
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Install pnpm
+        run: npm install --global pnpm@10.33.4
+      - name: Install frontend dependencies
+        working-directory: ui
+        run: pnpm install --frozen-lockfile
+      - name: Update Rust stable
+        run: rustup update stable --no-self-update
+      - name: Build installers
+        working-directory: ui
+        env:
+          RUSTUP_TOOLCHAIN: stable
+        run: node node_modules/@tauri-apps/cli/tauri.js build --ci -- --locked
+      - name: Upload MSI installer
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-msi
+          path: target/release/bundle/msi/*.msi
+          if-no-files-found: error
+      - name: Upload NSIS installer
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-nsis
+          path: target/release/bundle/nsis/*-setup.exe
+          if-no-files-found: error

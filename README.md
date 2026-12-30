@@ -31,6 +31,17 @@ All game data (11 masteries, skill trees, icons, 66 class combinations, items, m
   - Blocks all writes when `TQ.exe` is running
   - Enforces SHA-256 drift verification, automatic dated backups, atomic writes with re-parse validation, and one-click restore
 
+## Building a Release
+
+On `main`, commit the version in `ui/src-tauri/tauri.conf.json` and push it to `origin/main`. From PowerShell, preview the tag, then run the script when ready.
+
+```powershell
+.\scripts\release.ps1 -WhatIf
+.\scripts\release.ps1
+```
+
+Pushing the version tag starts the **Release build** workflow. Download the Windows MSI and NSIS installers from that run's **Artifacts** section.
+
 ## Running Locally
 
 ```powershell

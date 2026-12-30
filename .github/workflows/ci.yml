@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    name: Windows build and tests
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Install pnpm
+        run: npm install --global pnpm@10.33.4
+      - name: Install frontend dependencies
+        working-directory: ui
+        run: pnpm install --frozen-lockfile
+      - name: Build frontend
+        working-directory: ui
+        run: pnpm build
+      - name: Update Rust stable
+        run: rustup update stable --no-self-update
+      - name: Build Rust workspace
+        run: cargo +stable build --locked --workspace
+      - name: Test Rust workspace
+        run: cargo +stable test --locked --workspace
