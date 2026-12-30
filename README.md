@@ -4,6 +4,26 @@ An independent, open-source, local-first Windows desktop toolkit for **Titan Que
 
 All game data (11 masteries, skill trees, icons, 66 class combinations, items, monsters, pets, Act world maps, 3D `.msh` character & gear models, and `.wav`/`.mp3` soundtrack tracks) is read directly from your local Titan Quest installation's `Database/database.arz` and `.arc` archives—no copyrighted assets are bundled and no external scraping is required.
 
+## Screenshots
+
+### Build planner
+
+Preview a Conqueror in Alexander’s Cuirass and check the build’s attribute budget and Legendary resistances.
+
+![Conqueror build planner with a 3D armor preview and attribute and resistance totals](./docs/screenshots/build-planner.webp)
+
+### World map and shrines
+
+Browse the Greece map alongside the portal, shrine, and boss index.
+
+![Greece map with labeled pins and the portal, shrine, and boss index](./docs/screenshots/world-map.webp)
+
+### Item database
+
+Filter legendary gear and inspect Achilles’ Spear in the 3D viewer.
+
+![Legendary item list with Achilles’ Spear selected and its 3D preview open](./docs/screenshots/item-database.webp)
+
 ## Implemented Features
 
 - **Character Sheet, Attributes, Gold & Safe Renaming**
